@@ -1,0 +1,60 @@
+# Default Configuration for Standalone Document OCR Engine
+engine:
+  min_char_threshold: 15
+  window_size: 3
+  dpi_scale: 1.7
+  timeout: 120
+
+backends:
+  vlm:
+    enabled: true
+    base_url: "http://172.16.12.230:8003/v1"
+    model: "Qwen/Qwen3-VL-8B-Instruct-FP8"
+    max_tokens: 4096
+    temperature: 0.0
+
+  digital:
+    enabled: true
+    extract_tables: true
+
+layout:
+  stamp:
+    min_size: 30
+    max_size: 180
+    red_min_ratio: 1.5         # Tỷ lệ R / max(G, B) để thích ứng máy scan đậm/nhạt
+    blue_min_ratio: 1.4        # Tỷ lệ B / max(R, G)
+    min_color_intensity: 0.35  # Độ sáng tối thiểu để phân biệt với mực đen/xám
+  signature:
+    min_width: 30
+    max_width: 350
+    min_height: 15
+    max_height: 160
+    min_page_y_ratio: 0.50     # Nửa dưới của trang văn bản
+    anchor_y_ratio: 0.55
+    keywords:
+      - "ký tên"
+      - "chữ ký"
+      - "người ký"
+      - "người lập"
+      - "thủ trưởng"
+      - "giám đốc"
+      - "kế toán trưởng"
+      - "xác nhận"
+      - "phê duyệt"
+      - "signature"
+      - "signed by"
+      - "authorized"
+      - "ky ten"
+      - "chu ky"
+      - "nguoi ky"
+      - "nguoi lap"
+      - "thu truong"
+      - "giam doc"
+      - "xac nhan"
+
+
+output:
+  format: "json"
+  include_markdown: true
+  extract_metadata: true
+
