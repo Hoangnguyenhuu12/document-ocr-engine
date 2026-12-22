@@ -7,6 +7,7 @@ from typing import Dict, Any, Optional
 from .base import BaseOCRBackend
 from .digital_backend import PyMuPDFDigitalBackend
 from .vlm_backend import VLMOCRBackend
+from .tesseract_backend import TesseractOCRBackend
 
 
 class OCRBackendFactory:
@@ -25,6 +26,12 @@ class OCRBackendFactory:
                 model=kwargs.get("model", "Qwen/Qwen3-VL-8B-Instruct-FP8"),
                 dpi_scale=kwargs.get("dpi_scale", 1.7),
                 timeout=kwargs.get("timeout", 120),
+            )
+        elif backend_type == "tesseract":
+            return TesseractOCRBackend(
+                tessdata_dir=kwargs["tessdata_dir"],
+                language=kwargs.get("language", "vie"),
+                dpi=kwargs.get("dpi", 300)
             )
         else:
             raise ValueError(f"Unknown OCR backend type: '{backend_type}'")

@@ -15,6 +15,7 @@ import yaml
 from ..schemas.ocr_output import OCROutput, OCRPage
 from ..models.digital_backend import PyMuPDFDigitalBackend
 from ..models.vlm_backend import VLMOCRBackend
+from ..models.tesseract_backend import TesseractOCRBackend
 from ..postprocessing.text_cleanup import extract_headings, merge_heading_contexts
 from ..layout.layout_detector import LayoutDetector, LayoutConfig
 
@@ -34,6 +35,8 @@ class DocumentOCRPipeline:
         dpi_scale: float = 1.7,
         timeout: int = 120,
         layout_config: Optional[Union[LayoutConfig, Dict[str, Any]]] = None,
+        tessdata_dir: Optional[Union[str, Path]] = None,
+        tesseract_language: str = "vie",
     ):
         self.min_char_threshold = min_char_threshold
         self.window_size = window_size
@@ -46,6 +49,10 @@ class DocumentOCRPipeline:
             dpi_scale=dpi_scale,
             timeout=timeout
         ) if enable_vlm else None
+        # Local OCR for scanned pages, used when the VLM is off
+        self.tesseract_backend = (
+            TesseractOCRBackend(tessdata_dir, language=tesseract_language) if tessdata_dir else None
+        )
 
         if isinstance(layout_config, dict):
             layout_obj = LayoutConfig.from_dict(layout_config)
@@ -119,8 +126,13 @@ class DocumentOCRPipeline:
             idx, is_digital = page_types[i]
 
             if is_digital or not self.enable_vlm:
-                # Digital extraction
-                page_obj = self.digital_backend.extract_page(
+                # Digital extraction, or local OCR of a scanned page
+                backend = self.digital_backend
+                if not is_digital and self.tesseract_backend is not None:
+                    backend = self.tesseract_backend
+                    if progress_callback:
+                        progress_callback(i, n_pages, f"Đang nhận dạng chữ, trang {i + 1}/{n_pages}…")
+                page_obj = backend.extract_page(
                     doc[idx],
                     idx,
                     heading_context=heading_context
@@ -133,7 +145,7 @@ class DocumentOCRPipeline:
                     heading_context = merge_heading_contexts(heading_context, cur_h)
 
                 if progress_callback:
-                    progress_callback(i + 1, n_pages, f"Trích xuất số trang {i + 1}/{n_pages}")
+                    progress_callback(i + 1, n_pages, f"Đã đọc trang {i + 1}/{n_pages}")
                 i += 1
 
             else:
@@ -189,7 +201,9 @@ class DocumentOCRPipeline:
         for idx in range(n_pages):
             if idx in pages_dict:
                 p_obj = pages_dict[idx]
-                elems = self.layout_detector.detect_page(doc[idx])
+                elems = self.layout_detector.detect_page(
+                    doc[idx], tables=None if p_obj.is_scanned else p_obj.tables
+                )
                 p_obj.layout_elements = elems
                 p_obj.text = self.layout_detector.clean_text_artifacts(p_obj.text, elems)
 

@@ -14,7 +14,7 @@ from typing import List, Dict, Any, Optional
 import re
 import pymupdf as fitz
 
-from ..schemas.ocr_output import LayoutElement
+from ..schemas.ocr_output import LayoutElement, OCRTable
 
 
 @dataclass
@@ -92,9 +92,10 @@ class LayoutDetector:
 
         return None
 
-    def detect_page(self, page: fitz.Page) -> List[LayoutElement]:
+    def detect_page(self, page: fitz.Page, tables: Optional[List[OCRTable]] = None) -> List[LayoutElement]:
         """
         Detects layout elements on a given PyMuPDF Page.
+        Pass the tables already extracted from the page: searching for them again is the slowest step.
         """
         elements: List[LayoutElement] = []
         page_rect = page.rect
@@ -103,15 +104,17 @@ class LayoutDetector:
 
         # 1. Detect Tables via PyMuPDF native table finder
         try:
-            tabs = page.find_tables()
-            for tab in tabs:
-                r = tab.bbox
+            if tables is None:
+                found = [(tab.bbox, tab.row_count, tab.col_count) for tab in page.find_tables()]
+            else:
+                found = [(t.bbox, len(t.rows) + 1, len(t.headers)) for t in tables if t.bbox]
+            for r, row_count, col_count in found:
                 elements.append(
                     LayoutElement(
                         category="table",
                         bbox=[float(r[0]), float(r[1]), float(r[2]), float(r[3])],
                         confidence=0.95,
-                        description=f"Bảng biểu {tab.row_count}x{tab.col_count}"
+                        description=f"Bảng biểu {row_count}x{col_count}"
                     )
                 )
         except Exception:
