@@ -22,7 +22,7 @@ class OCRBackendFactory:
             )
         elif backend_type in ("vlm", "vision", "vision_api"):
             return VLMOCRBackend(
-                base_url=kwargs.get("base_url", "http://172.16.12.230:8003/v1"),
+                base_url=kwargs.get("base_url", "http://localhost:8003/v1"),
                 model=kwargs.get("model", "Qwen/Qwen3-VL-8B-Instruct-FP8"),
                 dpi_scale=kwargs.get("dpi_scale", 1.7),
                 timeout=kwargs.get("timeout", 120),

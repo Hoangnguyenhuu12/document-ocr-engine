@@ -41,7 +41,7 @@ class VLMOCRBackend(BaseOCRBackend):
 
     def __init__(
         self,
-        base_url: str = "http://172.16.12.230:8003/v1",
+        base_url: str = "http://localhost:8003/v1",
         model: str = "Qwen/Qwen3-VL-8B-Instruct-FP8",
         dpi_scale: float = 1.7,
         timeout: int = 120,

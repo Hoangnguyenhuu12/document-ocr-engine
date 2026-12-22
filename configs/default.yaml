@@ -8,7 +8,7 @@ engine:
 backends:
   vlm:
     enabled: true
-    base_url: "http://172.16.12.230:8003/v1"
+    base_url: "http://localhost:8003/v1"  # OpenAI-compatible vision server
     model: "Qwen/Qwen3-VL-8B-Instruct-FP8"
     max_tokens: 4096
     temperature: 0.0
